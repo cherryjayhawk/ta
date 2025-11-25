@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🌿 Greenhouse Dashboard</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/simpledotcss/simple.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+      body {
+        max-width: 700px;
+        margin: 2rem auto;
+        font-family: sans-serif;
+      }
+      #summary {
+        background: #f8f9fa;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-top: 1rem;
+        color: black;
+      }
+      button {
+        font-size: 1.1rem;
+        cursor: pointer;
+      }
+      footer {
+        margin-top: 3rem;
+        text-align: center;
+        font-size: 0.9rem;
+        color: #888;
+      }
+      pre {
+        background: #221f1f;
+        padding: 0.75rem;
+        border-radius: 5px;
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🌿 Greenhouse Dashboard</h1>
+    <p>
+      Klik tombol di bawah untuk mendapatkan ringkasan otomatis kondisi
+      greenhouse dari 24 jam terakhir.
+    </p>
+
+    <button id="fetchBtn">📊 Ringkasan Harian</button>
+    <div id="loading" style="display: none">⏳ Mengambil data...</div>
+    <div id="summary"></div>
+
+    <footer>powered by MCP + OpenAI + TimescaleDB</footer>
+
+    <script type="text/javascript">
+      const fetchBtn = document.getElementById("fetchBtn");
+      const loading = document.getElementById("loading");
+      const summary = document.getElementById("summary");
+
+      fetchBtn.addEventListener("click", async () => {
+        summary.innerHTML = "";
+        loading.style.display = "block";
+        fetchBtn.disabled = true;
+
+        try {
+          const res = await fetch("http://localhost:5000/api/summary"); // sesuaikan dengan hostApp.ts
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+
+          loading.style.display = "none";
+          fetchBtn.disabled = false;
+
+          // Render markdown dengan marked.js
+          const renderedMarkdown = marked.parse(data.summary);
+
+          summary.innerHTML = `
+      <h3>📄 Ringkasan Harian</h3>
+      <div>${renderedMarkdown}</div>
+      <hr>
+      <h4>🧾 Data Mentah</h4>
+      <pre>${JSON.stringify(data.data, null, 2)}</pre>
+    `;
+        } catch (err) {
+          loading.style.display = "none";
+          fetchBtn.disabled = false;
+          summary.innerHTML = `<p style="color:red;">❌ Gagal mengambil ringkasan: ${err.message}</p>`;
+        }
+      });
+    </script>
+  </body>
+</html>
